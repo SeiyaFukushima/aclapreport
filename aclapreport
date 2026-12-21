@@ -6,10 +6,12 @@ import argparse
 import csv
 import sys
 
+TYRE_ZONES = ("Core", "Middle", "Outer")
+WHEELS = ("FL", "FR", "RL", "RR")
 REQUIRED = [
     "Lap Number", "Lap Time", "Ground Speed", "Throttle Pos", "Brake Pos",
     "Fuel Level",
-]
+] + [f"Tire Temp {z} {w}" for z in TYRE_ZONES for w in WHEELS]
 
 # A lap is complete only if the recording contains both its start and its end.
 LAP_START_LIMIT = 1.0  # [s] max "Lap Time" of the first sample of a lap
@@ -29,6 +31,8 @@ class Lap:
         self.throttle_n = 0
         self.brake_on = 0
         self.brake_n = 0
+        self.tyre_sum = {zone: 0.0 for zone in TYRE_ZONES}
+        self.tyre_n = 0
         self.fuel_first = None
 
 
@@ -88,6 +92,17 @@ def read_laps(reader, index, brake_threshold):
         fuel = cell(row, index["Fuel Level"])
         if fuel is not None and lap.fuel_first is None:
             lap.fuel_first = fuel
+
+        temps = {}
+        for zone in TYRE_ZONES:
+            values = [cell(row, index[f"Tire Temp {zone} {w}"]) for w in WHEELS]
+            if None in values:
+                break
+            temps[zone] = sum(values) / len(WHEELS)
+        else:
+            for zone in TYRE_ZONES:
+                lap.tyre_sum[zone] += temps[zone]
+            lap.tyre_n += 1
     return laps
 
 
@@ -129,7 +144,8 @@ def main():
     for no in target:
         lap = laps[no]
         following = laps[no + 1]
-        if lap.speed_max is None or lap.throttle_n == 0 or lap.brake_n == 0:
+        if (lap.speed_max is None or lap.throttle_n == 0 or lap.brake_n == 0
+                or lap.tyre_n == 0):
             error(f"not enough samples in lap {no}")
         if lap.fuel_first is None or following.fuel_first is None:
             error(f"fuel level not found for lap {no}")
@@ -142,6 +158,7 @@ def main():
             f"{100 * lap.brake_on / lap.brake_n:.1f}",
             f"{lap.fuel_first - following.fuel_first:.3f}",
         ]
+        fields += [f"{lap.tyre_sum[z] / lap.tyre_n:.1f}" for z in TYRE_ZONES]
         print("\t".join(fields))
 
 
