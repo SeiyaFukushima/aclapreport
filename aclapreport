@@ -5,7 +5,7 @@
 import csv
 import sys
 
-REQUIRED = ["Lap Number", "Lap Time"]
+REQUIRED = ["Lap Number", "Lap Time", "Ground Speed", "Throttle Pos"]
 
 # A lap is complete only if the recording contains both its start and its end.
 LAP_START_LIMIT = 1.0  # [s] max "Lap Time" of the first sample of a lap
@@ -19,6 +19,10 @@ def error(message):
 class Lap:
     def __init__(self):
         self.first_lap_time = None
+        self.speed_max = None
+        self.speed_min = None
+        self.throttle_sum = 0.0
+        self.throttle_n = 0
 
 
 def read_preamble(reader):
@@ -55,6 +59,18 @@ def read_laps(reader, index):
         lap_time = cell(row, index["Lap Time"])
         if lap_time is not None and lap.first_lap_time is None:
             lap.first_lap_time = lap_time
+
+        speed = cell(row, index["Ground Speed"])
+        if speed is not None:
+            if lap.speed_max is None or speed > lap.speed_max:
+                lap.speed_max = speed
+            if lap.speed_min is None or speed < lap.speed_min:
+                lap.speed_min = speed
+
+        throttle = cell(row, index["Throttle Pos"])
+        if throttle is not None:
+            lap.throttle_sum += throttle
+            lap.throttle_n += 1
     return laps
 
 
@@ -84,7 +100,17 @@ def main():
         error("no complete laps found")
 
     for no in target:
-        print(f"{no}\t{lap_times[no]:.3f}")
+        lap = laps[no]
+        if lap.speed_max is None or lap.throttle_n == 0:
+            error(f"not enough samples in lap {no}")
+        fields = [
+            f"{no}",
+            f"{lap_times[no]:.3f}",
+            f"{lap.speed_max:.1f}",
+            f"{lap.speed_min:.1f}",
+            f"{lap.throttle_sum / lap.throttle_n:.1f}",
+        ]
+        print("\t".join(fields))
 
 
 if __name__ == "__main__":
