@@ -2,10 +2,11 @@
 # SPDX-FileCopyrightText: 2026 Seiya Fukushima
 # SPDX-License-Identifier: BSD-3-Clause
 
+import argparse
 import csv
 import sys
 
-REQUIRED = ["Lap Number", "Lap Time", "Ground Speed", "Throttle Pos"]
+REQUIRED = ["Lap Number", "Lap Time", "Ground Speed", "Throttle Pos", "Brake Pos"]
 
 # A lap is complete only if the recording contains both its start and its end.
 LAP_START_LIMIT = 1.0  # [s] max "Lap Time" of the first sample of a lap
@@ -23,6 +24,8 @@ class Lap:
         self.speed_min = None
         self.throttle_sum = 0.0
         self.throttle_n = 0
+        self.brake_on = 0
+        self.brake_n = 0
 
 
 def read_preamble(reader):
@@ -43,7 +46,7 @@ def cell(row, i):
     return None
 
 
-def read_laps(reader, index):
+def read_laps(reader, index, brake_threshold):
     laps = {}
     lap_no = None
     for row in reader:
@@ -71,6 +74,12 @@ def read_laps(reader, index):
         if throttle is not None:
             lap.throttle_sum += throttle
             lap.throttle_n += 1
+
+        brake = cell(row, index["Brake Pos"])
+        if brake is not None:
+            lap.brake_n += 1
+            if brake > brake_threshold:
+                lap.brake_on += 1
     return laps
 
 
@@ -87,6 +96,16 @@ def complete_laps(laps, lap_times):
 
 
 def main():
+    parser = argparse.ArgumentParser(
+        description="Report each complete lap of a Telemetrick CSV "
+                    "(read from standard input).")
+    parser.add_argument("--brake-threshold", type=float, default=5.0,
+                        metavar="PERCENT",
+                        help="brake pedal position counted as braking (default: 5)")
+    args = parser.parse_args()
+    if not 0 <= args.brake_threshold <= 100:
+        error("--brake-threshold must be between 0 and 100")
+
     reader = csv.reader(sys.stdin)
     lap_times, names = read_preamble(reader)
     index = {name: i for i, name in enumerate(names)}
@@ -94,14 +113,14 @@ def main():
         if name not in index:
             error(f"channel not found: {name}")
 
-    laps = read_laps(reader, index)
+    laps = read_laps(reader, index, args.brake_threshold)
     target = complete_laps(laps, lap_times)
     if not target:
         error("no complete laps found")
 
     for no in target:
         lap = laps[no]
-        if lap.speed_max is None or lap.throttle_n == 0:
+        if lap.speed_max is None or lap.throttle_n == 0 or lap.brake_n == 0:
             error(f"not enough samples in lap {no}")
         fields = [
             f"{no}",
@@ -109,6 +128,7 @@ def main():
             f"{lap.speed_max:.1f}",
             f"{lap.speed_min:.1f}",
             f"{lap.throttle_sum / lap.throttle_n:.1f}",
+            f"{100 * lap.brake_on / lap.brake_n:.1f}",
         ]
         print("\t".join(fields))
 
