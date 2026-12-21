@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 Seiya Fukushima
+# SPDX-License-Identifier: BSD-3-Clause
+
+import csv
+import sys
+
+REQUIRED = ["Lap Number", "Lap Time"]
+
+# A lap is complete only if the recording contains both its start and its end.
+LAP_START_LIMIT = 1.0  # [s] max "Lap Time" of the first sample of a lap
+
+
+def error(message):
+    print(f"aclapreport: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+class Lap:
+    def __init__(self):
+        self.first_lap_time = None
+
+
+def read_preamble(reader):
+    """Read rows up to the channel name row. Return (lap_times, names)."""
+    lap_times = []
+    for row in reader:
+        if len(row) >= 2 and row[0] == "lapTimes":
+            lap_times = [float(x) for x in row[1].split(",") if x != ""]
+        if row and row[0] == "time":
+            next(reader, None)  # the row below holds the units
+            return lap_times, row
+    error("channel header not found")
+
+
+def cell(row, i):
+    if i < len(row) and row[i] != "":
+        return float(row[i])
+    return None
+
+
+def read_laps(reader, index):
+    laps = {}
+    lap_no = None
+    for row in reader:
+        if not row:
+            continue
+        n = cell(row, index["Lap Number"])
+        if n is not None:
+            lap_no = int(n)
+        if lap_no is None:
+            continue
+        lap = laps.setdefault(lap_no, Lap())
+
+        lap_time = cell(row, index["Lap Time"])
+        if lap_time is not None and lap.first_lap_time is None:
+            lap.first_lap_time = lap_time
+    return laps
+
+
+def complete_laps(laps, lap_times):
+    result = []
+    for no in sorted(laps):
+        lap = laps[no]
+        if no >= len(lap_times) or (no + 1) not in laps:
+            continue
+        if lap.first_lap_time is None or lap.first_lap_time > LAP_START_LIMIT:
+            continue
+        result.append(no)
+    return result
+
+
+def main():
+    reader = csv.reader(sys.stdin)
+    lap_times, names = read_preamble(reader)
+    index = {name: i for i, name in enumerate(names)}
+    for name in REQUIRED:
+        if name not in index:
+            error(f"channel not found: {name}")
+
+    laps = read_laps(reader, index)
+    target = complete_laps(laps, lap_times)
+    if not target:
+        error("no complete laps found")
+
+    for no in target:
+        print(f"{no}\t{lap_times[no]:.3f}")
+
+
+if __name__ == "__main__":
+    main()
