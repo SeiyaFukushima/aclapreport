@@ -1,8 +1,8 @@
-#aclapreport
+# aclapreport
 
 ![test](https://github.com/SeiyaFukushima/aclapreport/actions/workflows/test.yml/badge.svg)
 
-##機能
+## 機能
 Assetocorsa用のアプリ AC Telemetricで書きだしたCSVファイルを入力すると
 各ラップタイム、
 最高速度、最低速度、
@@ -15,58 +15,58 @@ Assetocorsa用のアプリ AC Telemetricで書きだしたCSVファイルを入�
 また、ブレーキのしきい値を変更することができます。
 エラーは標準エラー出力に出力されます。
 
-##インストールについて
+## インストールについて
 下記のコマンドをコマンドプロンプト等で入力してください。
-$ git clone https://github.com/SeiyaFukushima/aclapreport.git
-$ cd aclapreport
+ '''$ git clone https://github.com/SeiyaFukushima/aclapreport.git'''
+ '''$ cd aclapreport'''
 
-##使用方法
-基本の実行コマンド
-$ ./aclapreport < （data）.csv
-を実行してください。
-また（data）にはご自身のCSVファイルの名前を入力してください。
+## 使用方法
+ 基本の実行コマンド
+ '''$ ./aclapreport < （data）.csv'''
+ を実行してください。
+ また（data）にはご自身のCSVファイルの名前を入力してください。
 
-lap                      1         2         3         4
-lap_time           103.805   102.600   102.498   101.775
-speed_max            276.8     276.7     277.0     277.1
-speed_min             73.6      75.5      75.5      76.2
-throttle_avg          72.1      73.6      73.6      75.2
-brake_pct             11.7      10.5      10.3       9.8
-fuel_used            2.602     2.602     2.606     2.635
-tyre_core             72.5      76.3      77.0      79.7
-tyre_middle           71.7      72.1      72.8      76.0
-tyre_outer            67.0      67.2      67.8      70.8
-sector1             36.644    35.876    36.115    35.594
-sector2             42.989    42.633    42.402    42.291
-sector3             24.172    24.091    23.981    23.890
-sector1_delta        1.050     0.282     0.521     0.000
-sector2_delta        0.698     0.342     0.111     0.000
-sector3_delta        0.282     0.201     0.091     0.000
-こちらはサンプルデータでの出力例です。
+ lap                      1         2         3         4
+ lap_time           103.805   102.600   102.498   101.775
+ speed_max            276.8     276.7     277.0     277.1
+ speed_min             73.6      75.5      75.5      76.2
+ throttle_avg          72.1      73.6      73.6      75.2
+ brake_pct             11.7      10.5      10.3       9.8
+ fuel_used            2.602     2.602     2.606     2.635
+ tyre_core             72.5      76.3      77.0      79.7
+ tyre_middle           71.7      72.1      72.8      76.0
+ tyre_outer            67.0      67.2      67.8      70.8
+ sector1             36.644    35.876    36.115    35.594
+ sector2             42.989    42.633    42.402    42.291
+ sector3             24.172    24.091    23.981    23.890
+ sector1_delta        1.050     0.282     0.521     0.000
+ sector2_delta        0.698     0.342     0.111     0.000
+ sector3_delta        0.282     0.201     0.091     0.000
+ こちらはサンプルデータでの出力例です。
 
-##出力項目の説明
-lap  :  何周目か
-lap_time  :  1周するのにかかった時間（ｓ）
-speed_max  :  最高速度（km/h）
-speed_min  :  最低速度（km/h)
-throttle_avg  :  スロットル開度の平均（どのくらいアクセルを踏んでいるか）（％）
-brake_pct  :  ブレーキを踏んでいた割合（％）
-fuel_used  :  使用した燃料量（L）
-tyre_core  :  タイヤのコア温度（一番内側の温度）の平均温度（℃）
-tyre_middle  :  タイヤの中層温度（外側でも内側でもない場所）の平均温度（℃）
-tyre_outer  :  タイヤの表面温度の平均温度（℃）
-sector1~sector3  :  セクターごとのタイム（ｓ）
-sector1_delta~sector3_delta  :  ベストセクターとの差（ｓ）
+## 出力項目の説明
+ lap  :  何周目か
+ lap_time  :  1周するのにかかった時間（ｓ）
+ speed_max  :  最高速度（km/h）
+ speed_min  :  最低速度（km/h)
+ throttle_avg  :  スロットル開度の平均（どのくらいアクセルを踏んでいるか）（％）
+ brake_pct  :  ブレーキを踏んでいた割合（％）
+ fuel_used  :  使用した燃料量（L）
+ tyre_core  :  タイヤのコア温度（一番内側の温度）の平均温度（℃）
+ tyre_middle  :  タイヤの中層温度（外側でも内側でもない場所）の平均温度（℃）
+ tyre_outer  :  タイヤの表面温度の平均温度（℃）
+ sector1~sector3  :  セクターごとのタイム（ｓ）
+ sector1_delta~sector3_delta  :  ベストセクターとの差（ｓ）
 
-##オプション
---tsv  :  周ごとに1行の、タブ区切りの数字だけを出す
---header  :  -tsv のとき、先頭に項目名の行を足す(--tsv なしではエラー)
---brake-threshold PERCENT  :  	ブレーキとみなす踏み込み量(デフォルトは5)
--h、--help  :  使い方を表示できます。
-##オプションの組み合わせ例
-./aclapreport < data.csv | grep '^lap_time'
+## オプション
+ --tsv  :  周ごとに1行の、タブ区切りの数字だけを出す
+ --header  :  -tsv のとき、先頭に項目名の行を足す(--tsv なしではエラー)
+ --brake-threshold PERCENT  :  	ブレーキとみなす踏み込み量(デフォルトは5)
+ -h、--help  :  使い方を表示できます。
+## オプションの組み合わせ例
+ '''./aclapreport < data.csv | grep '^lap_time' '''
 
-##注意事項
-このコマンドは完全な周が対象です。それ以外のアウトラップや、終わりのラップのデータは出力しません。
-セクタータイムは、Last Sector Time(1秒に1回の記録)から取り出しています。セクターの合計が、ラップタイムと合わない周は、スキップされます(標準エラー出力に出ます)。
+## 注意事項
+ このコマンドは完全な周が対象です。それ以外のアウトラップや、終わりのラップのデータは出力しません。
+ セクタータイムは、Last Sector Time(1秒に1回の記録)から取り出しています。セクターの合計が、ラップタイムと合わない周は、スキップされます(標準エラー出力に出ます)。
 燃料の使用量は、約0.03リットルの誤差があります(燃料の記録が1秒に1回のため)。
