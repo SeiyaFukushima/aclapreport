@@ -81,6 +81,9 @@ sector3_delta        0.282     0.201     0.091     0.000
 ```
 $ ./aclapreport < data.csv | grep '^lap_time'
 ```
+```
+$ ./aclapreport --tsv < data.csv | sort -t$'\t' -k14,14n | cut -f1,14
+```
 
 ## 注意事項
 
