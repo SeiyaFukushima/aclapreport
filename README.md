@@ -21,7 +21,7 @@ $ cd aclapreport
 
 基本の実行コマンドは次のとおりです。
 `data.csv` の部分には、ご自身のCSVファイルの名前を入力してください。
-
+`また、数字だけの出力にしたいときは、下記の `--tsv` |で出力させることができます。
 ```
 $ ./aclapreport < data.csv
 ```
@@ -209,6 +209,11 @@ $ python3 -m unittest
 ## テスト環境
 
 - Ubuntu 24.04 LTS
+
+## 使用したアプリ等
+-https://overtake.gg/downloads/telemetrick.73265
+
+-https://store.steampowered.com/app/244210/Assetto_Corsa/
 
 ## ライセンス
 
