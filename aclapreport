@@ -15,6 +15,7 @@ REQUIRED = [
 
 # A lap is complete only if the recording contains both its start and its end.
 LAP_START_LIMIT = 1.0  # [s] max "Lap Time" of the first sample of a lap
+SECTOR_TOLERANCE = 0.002  # [s] max gap between the sector sum and the lap time
 
 
 def error(message):
@@ -34,7 +35,7 @@ class Lap:
         self.tyre_sum = {zone: 0.0 for zone in TYRE_ZONES}
         self.tyre_n = 0
         self.fuel_first = None
-        self.sectors = []
+        self.sector_events = []
 
 
 def read_preamble(reader):
@@ -107,17 +108,32 @@ def read_laps(reader, index, brake_threshold):
                 lap.tyre_sum[zone] += temps[zone]
             lap.tyre_n += 1
 
-        # Sector time
+        # "Last Sector Time" changes each time a sector is completed
         sector_time = cell(row, index["Last Sector Time"])
         if sector_time is not None and sector_time != previous_sector_time:
-            if lap_no > 0 and len(lap.sectors) < 3:
-                lap.sectors.append(sector_time)
+            if sector_time > 0:
+                lap.sector_events.append(sector_time)
             previous_sector_time = sector_time
 
     return laps
 
 
+def sectors_of(laps, no):
+    """Sector times of lap `no`.
+
+    The time of the last sector is reported after the lap number has already
+    advanced, so it is the first event of the next lap. The first event of lap
+    `no` is the last sector of the previous lap.
+    """
+    this = laps[no].sector_events
+    following = laps[no + 1].sector_events
+    if len(this) < 2 or len(following) < 1:
+        return None
+    return this[1:] + following[:1]
+
+
 def complete_laps(laps, lap_times):
+    """Return [(lap number, sector times)] of the complete laps."""
     result = []
     for no in sorted(laps):
         lap = laps[no]
@@ -125,26 +141,13 @@ def complete_laps(laps, lap_times):
             continue
         if lap.first_lap_time is None or lap.first_lap_time > LAP_START_LIMIT:
             continue
-        result.append(no)
+        sectors = sectors_of(laps, no)
+        if sectors is None or abs(sum(sectors) - lap_times[no]) > SECTOR_TOLERANCE:
+            print(f"aclapreport: lap {no} skipped (sector times do not add up)",
+                  file=sys.stderr)
+            continue
+        result.append((no, sectors))
     return result
-
-
-def calculate_best_sectors(laps):
-    best_sectors = []
-
-    for i in range(3):
-        times = [
-            lap.sectors[i]
-            for no, lap in laps.items()
-            if no > 0 and len(lap.sectors) > i
-        ]
-
-        if not times:
-            error(f"no sector {i + 1} data found")
-
-        best_sectors.append(min(times))
-
-    return best_sectors
 
 
 def main():
@@ -170,9 +173,13 @@ def main():
     if not target:
         error("no complete laps found")
 
-    best_sectors = calculate_best_sectors(laps)
+    n_sectors = len(target[0][1])
+    if any(len(sectors) != n_sectors for _, sectors in target):
+        error("number of sectors differs between laps")
+    best_sectors = [min(sectors[j] for _, sectors in target)
+                    for j in range(n_sectors)]
 
-    for no in target:
+    for no, sectors in target:
         lap = laps[no]
         following = laps[no + 1]
         if (lap.speed_max is None or lap.throttle_n == 0 or lap.brake_n == 0
@@ -180,8 +187,6 @@ def main():
             error(f"not enough samples in lap {no}")
         if lap.fuel_first is None or following.fuel_first is None:
             error(f"fuel level not found for lap {no}")
-        if len(lap.sectors) != 3:
-            error(f"not enough sector data in lap {no}")
 
         fields = [
             f"{no}",
@@ -194,25 +199,12 @@ def main():
         ]
         fields += [f"{lap.tyre_sum[z] / lap.tyre_n:.1f}" for z in TYRE_ZONES]
 
-        # Sector times
-        fields += [f"{lap.sectors[i]:.3f}" for i in range(3)]
-
-        # Difference from best sector
-        fields += [
-            f"+{lap.sectors[i] - best_sectors[i]:.3f}"
-            for i in range(3)
-        ]
+        # Sector times, then the difference from the best of each sector
+        fields += [f"{t:.3f}" for t in sectors]
+        fields += [f"{sectors[j] - best_sectors[j]:.3f}" for j in range(n_sectors)]
 
         print("\t".join(fields))
-
-    print()
-    print("Best Sectors")
-    for i, time in enumerate(best_sectors):
-        print(f"S{i + 1}: {time:.3f}")
-
-    print(f"Theoretical Best: {sum(best_sectors):.3f}")
 
 
 if __name__ == "__main__":
     main()
-
