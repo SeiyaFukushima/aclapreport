@@ -67,6 +67,21 @@ sector3_delta        0.282     0.201     0.091     0.000
 
 ベストセクターは、出力される周の中で、そのセクターが最も速かったタイムです。
 
+
+## サンプルデータ
+
+動作確認に使ったCSVを、Releaseに置いています。次のコマンドで、ダウンロードして試せます。
+
+```
+$ curl -L -o suzuka_sample.csv https://github.com/SeiyaFukushima/aclapreport/releases/download/v1.0.0/suzuka_sample.csv
+$ ./aclapreport < suzuka_sample.csv
+```
+
+- ゲーム: Assetto Corsa
+- 車: `rss_formula_rss_supreme_25`
+- コース: `rt_suzuka-suzukagp`(3セクター)
+- 周回数: 6周(完全な周は、1周目から4周目)
+
 ## オプション
 
 | オプション | 説明 |
