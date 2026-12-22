@@ -157,9 +157,15 @@ def main():
     parser.add_argument("--brake-threshold", type=float, default=5.0,
                         metavar="PERCENT",
                         help="brake pedal position counted as braking (default: 5)")
+    parser.add_argument("--tsv", action="store_true",
+                        help="print one lap per line as tab-separated numbers")
+    parser.add_argument("--header", action="store_true",
+                        help="with --tsv, print a line of column names first")
     args = parser.parse_args()
     if not 0 <= args.brake_threshold <= 100:
         error("--brake-threshold must be between 0 and 100")
+    if args.header and not args.tsv:
+        error("--header can only be used with --tsv")
 
     reader = csv.reader(sys.stdin)
     lap_times, names = read_preamble(reader)
@@ -179,6 +185,13 @@ def main():
     best_sectors = [min(sectors[j] for _, sectors in target)
                     for j in range(n_sectors)]
 
+    columns = (["lap", "lap_time", "speed_max", "speed_min", "throttle_avg",
+                "brake_pct", "fuel_used"]
+               + [f"tyre_{z.lower()}" for z in TYRE_ZONES]
+               + [f"sector{j + 1}" for j in range(n_sectors)]
+               + [f"sector{j + 1}_delta" for j in range(n_sectors)])
+
+    rows = []  # one list of strings per lap
     for no, sectors in target:
         lap = laps[no]
         following = laps[no + 1]
@@ -203,7 +216,19 @@ def main():
         fields += [f"{t:.3f}" for t in sectors]
         fields += [f"{sectors[j] - best_sectors[j]:.3f}" for j in range(n_sectors)]
 
-        print("\t".join(fields))
+        rows.append(fields)
+
+    lines = []
+    if args.tsv:
+        if args.header:
+            lines.append("\t".join(columns))
+        lines += ["\t".join(row) for row in rows]
+    else:
+        # one line per item, one column per lap
+        for j, name in enumerate(columns):
+            lines.append(f"{name:<16}" + "".join(f"{row[j]:>10}" for row in rows))
+
+    print("\n".join(lines))
 
 
 if __name__ == "__main__":
