@@ -4,6 +4,7 @@
 
 import argparse
 import csv
+import os
 import sys
 
 TYRE_ZONES = ("Core", "Middle", "Outer")
@@ -232,4 +233,11 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+        sys.stdout.flush()
+    except (ValueError, csv.Error) as exc:
+        error(f"invalid input data ({exc})")
+    except BrokenPipeError:
+        # The reader of the pipe (e.g. head) closed it early. Not an error.
+        os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
