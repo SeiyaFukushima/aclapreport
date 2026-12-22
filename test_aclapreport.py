@@ -130,11 +130,74 @@ class TestReport(unittest.TestCase):
         self.assertEqual(table[13], ["sector1_delta", "0.500", "0.000", "1.500"])
         self.assertEqual(table[15], ["sector3_delta", "1.000", "0.000", "2.000"])
 
+    def test_unfinished_lap_is_not_used_for_the_best_sector(self):
+        # sector 1 of lap 4 (29.000) is faster than any complete lap
+        rows = tsv_rows(run(make_csv(), "--tsv"))
+        self.assertEqual(rows[1][13], "0.000")
+
+    def test_brake_threshold(self):
+        rows = tsv_rows(run(make_csv(), "--tsv", "--brake-threshold", "15"))
+        self.assertEqual([row[5] for row in rows], ["25.0", "0.0", "25.0"])
+
+    def test_header_of_tsv(self):
+        rows = tsv_rows(run(make_csv(), "--tsv", "--header"))
+        self.assertEqual(rows[0], [
+            "lap", "lap_time", "speed_max", "speed_min", "throttle_avg",
+            "brake_pct", "fuel_used", "tyre_core", "tyre_middle", "tyre_outer",
+            "sector1", "sector2", "sector3",
+            "sector1_delta", "sector2_delta", "sector3_delta"])
+        self.assertEqual([row[0] for row in rows[1:]], ["1", "2", "3"])
+
+    def test_lap_whose_sectors_do_not_add_up_is_skipped(self):
+        result = run(make_csv(lap_times="60.000,100.000,98.000,101.000"), "--tsv")
+        self.assertEqual(result.returncode, 0)
+        self.assertEqual([row[0] for row in tsv_rows(result)], ["1", "3"])
+        self.assertIn("lap 2 skipped", result.err)
+
     def test_lf_and_crlf_give_the_same_result(self):
         crlf = run(make_csv(eol="\r\n"), "--tsv")
         lf = run(make_csv(eol="\n"), "--tsv")
         self.assertEqual(crlf.returncode, 0)
         self.assertEqual(crlf.out, lf.out)
+
+
+class TestErrors(unittest.TestCase):
+
+    def assert_error(self, result, message=""):
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(result.out, "")
+        self.assertIn(message, result.err)
+
+    def test_empty_input(self):
+        self.assert_error(run(""), "channel header not found")
+
+    def test_not_a_telemetrick_csv(self):
+        self.assert_error(run("\x00\x01\x02\nabc,def\n"))
+
+    def test_missing_channel(self):
+        channels = [c for c in CHANNELS if c != "Ground Speed"]
+        result = run(make_csv(channels=channels))
+        self.assert_error(result, "channel not found: Ground Speed")
+
+    def test_value_is_not_a_number(self):
+        result = run(make_csv(bad_cell=((1, 1), "Ground Speed")))
+        self.assert_error(result, "invalid input data")
+
+    def test_lap_times_are_not_numbers(self):
+        result = run(make_csv(lap_times="60.000,abc"))
+        self.assert_error(result, "invalid input data")
+
+    def test_no_complete_lap(self):
+        result = run(make_csv(lap_times="60.000"))
+        self.assert_error(result, "no complete laps found")
+
+    def test_brake_threshold_out_of_range(self):
+        result = run(make_csv(), "--brake-threshold", "150")
+        self.assert_error(result, "--brake-threshold")
+
+    def test_header_needs_tsv(self):
+        result = run(make_csv(), "--header")
+        self.assert_error(result, "--tsv")
 
 
 if __name__ == "__main__":
