@@ -1,5 +1,3 @@
-$ cp README.md /tmp/README.backup
-$ cat > README.md <<'EOF'
 # aclapreport
 
 ![test](https://github.com/SeiyaFukushima/aclapreport/actions/workflows/test.yml/badge.svg)
