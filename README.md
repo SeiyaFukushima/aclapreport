@@ -93,13 +93,99 @@ $ ./aclapreport < suzuka_sample.csv
 
 ## オプションの組み合わせ例
 
+### 見たい項目だけを表示する
+
 ```
 $ ./aclapreport < data.csv | grep '^lap_time'
+lap_time           103.805   102.600   102.498   101.775
 ```
+
+```
+$ ./aclapreport < data.csv | grep '^tyre_core'
+tyre_core             72.5      76.3      77.0      79.7
+```
+
+### ブレーキのしきい値を変える
+
+しきい値を大きくすると、強く踏んだ時間だけが数えられます。
+
+```
+$ for t in 5 20; do echo "threshold $t:"; ./aclapreport --brake-threshold $t < data.csv | grep '^brake_pct'; done
+threshold 5:
+brake_pct             11.7      10.5      10.3       9.8
+threshold 20:
+brake_pct              8.3       8.1       8.2       7.9
+```
+
+### 数字だけの出力(`--tsv`)を加工する
+
+`--tsv` は、周ごとに1行のタブ区切りです。列の番号は、出力項目の説明の表の順です。
+
+最も速かった周を調べます。
+
+```
+$ ./aclapreport --tsv < data.csv | sort -t$'\t' -k2,2n | head -n 1 | cut -f1,2
+4	101.775
+```
+
+セクター1の遅れが、小さい順に周を並べます。
+
 ```
 $ ./aclapreport --tsv < data.csv | sort -t$'\t' -k14,14n | cut -f1,14
+4	0.000
+2	0.282
+3	0.521
+1	1.050
 ```
-セクター1の遅れが、小さい順に周を並べる例です。
+
+平均のラップタイムを求めます。
+
+```
+$ ./aclapreport --tsv < data.csv | awk -F'\t' '{s+=$2} END{printf "%.3f\n", s/NR}'
+102.669
+```
+
+使用した燃料の合計(リットル)を求めます。
+
+```
+$ ./aclapreport --tsv < data.csv | awk -F'\t' '{s+=$7} END{printf "%.3f\n", s}'
+10.445
+```
+
+ラップタイムが102.5秒より遅い周を探します。
+
+```
+$ ./aclapreport --tsv < data.csv | awk -F'\t' '$2 > 102.5 {print $1, $2}'
+1 103.805
+2 102.600
+```
+
+各周の、ベストセクターとの差の合計を求めます。ベストセクターをつなげた理想の周との、差になります。
+
+```
+$ ./aclapreport --tsv < data.csv | awk -F'\t' '{printf "%s %.3f\n", $1, $14+$15+$16}'
+1 2.030
+2 0.825
+3 0.723
+4 0.000
+```
+
+### ファイルに保存して、表計算ソフトで使う
+
+項目名の行を付けて、タブ区切りのファイルに保存します。
+
+```
+$ ./aclapreport --tsv --header < data.csv > report.tsv
+```
+
+### 周の数が多いとき
+
+縦の表は、周の数だけ横に広がります。`less -S` に渡すと、折り返さずに、矢印キーで横にスクロールして見られます。`q` キーで終了します。
+
+```
+$ ./aclapreport < data.csv | less -S
+```
+
 
 ## 注意事項
 
